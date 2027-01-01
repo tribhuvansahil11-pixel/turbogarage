@@ -89,6 +89,15 @@
     var el = document.createElement('div');
     el.className = 'spin360';
     el.setAttribute('aria-hidden', 'true');
+    /* the round turntable plate the car stands on */
+    var plate = document.createElement('div');
+    plate.className = 'tt-plate';
+    plate.innerHTML = '<span class="tt-disc"></span>';
+    el.appendChild(plate);
+    /* the four views of the car, stacked and cross-faded */
+    var shots = document.createElement('div');
+    shots.className = 'tt-shots';
+    el.appendChild(shots);
     var imgs = srcs.map(function (src, k) {
       var im = document.createElement('img');
       im.className = 'vw';
@@ -97,7 +106,7 @@
       im.decoding = 'async';
       if (k > 0) im.loading = 'lazy';
       if (k === 3) im.style.transform = 'scaleX(-1)';
-      el.appendChild(im);
+      shots.appendChild(im);
       return im;
     });
     var sp = { el: el, imgs: imgs, angle: start || 0, speed: speed, active: false };
@@ -111,11 +120,13 @@
     var pos = a / 90;
     var i0 = Math.floor(pos) % 4;
     var f = pos - Math.floor(pos);
-    var t = clamp((f - 0.38) / 0.24, 0, 1);
+    var t = clamp((f - 0.44) / 0.12, 0, 1);
     t = t * t * (3 - 2 * t);
     for (var k = 0; k < 4; k++) sp.imgs[k].style.opacity = '0';
     sp.imgs[i0].style.opacity = '1';
     if (t > 0.001) sp.imgs[(i0 + 1) % 4].style.opacity = t.toFixed(3);
+    /* the plate turns with the car, full circle */
+    sp.el.style.setProperty('--rot', a.toFixed(2) + 'deg');
   }
 
   function spinLoop(t) {
