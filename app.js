@@ -75,16 +75,81 @@
   var showfloorScene = $('showfloorScene');
   var showfloorBg = showfloorScene.querySelector('.showfloor-bg');
 
+  /* =====================================================
+     Live 360 turntables: every car spins on its own axis
+     with four views (front, side, rear, other side).
+     ===================================================== */
+  var spinners = [];
+  var spinPrev = 0;
+  var spinRaf = null;
+
+  function makeSpin(c, i, speed, start) {
+    var base = 'assets/';
+    var srcs = [c.img, base + 'side' + (i + 1) + '.webp', base + 'rear' + (i + 1) + '.webp', base + 'side' + (i + 1) + '.webp'];
+    var el = document.createElement('div');
+    el.className = 'spin360';
+    el.setAttribute('aria-hidden', 'true');
+    var imgs = srcs.map(function (src, k) {
+      var im = document.createElement('img');
+      im.className = 'vw';
+      im.src = src;
+      im.alt = '';
+      im.decoding = 'async';
+      if (k > 0) im.loading = 'lazy';
+      if (k === 3) im.style.transform = 'scaleX(-1)';
+      el.appendChild(im);
+      return im;
+    });
+    var sp = { el: el, imgs: imgs, angle: start || 0, speed: speed, active: false };
+    drawSpin(sp);
+    spinners.push(sp);
+    return sp;
+  }
+
+  function drawSpin(sp) {
+    var a = ((sp.angle % 360) + 360) % 360;
+    var pos = a / 90;
+    var i0 = Math.floor(pos) % 4;
+    var f = pos - Math.floor(pos);
+    var t = clamp((f - 0.38) / 0.24, 0, 1);
+    t = t * t * (3 - 2 * t);
+    for (var k = 0; k < 4; k++) sp.imgs[k].style.opacity = '0';
+    sp.imgs[i0].style.opacity = '1';
+    if (t > 0.001) sp.imgs[(i0 + 1) % 4].style.opacity = t.toFixed(3);
+  }
+
+  function spinLoop(t) {
+    if (!spinPrev) spinPrev = t;
+    var dt = Math.min(64, t - spinPrev) / 1000;
+    spinPrev = t;
+    var any = false;
+    for (var i = 0; i < spinners.length; i++) {
+      var sp = spinners[i];
+      if (!sp.active) continue;
+      sp.angle += sp.speed * dt;
+      drawSpin(sp);
+      any = true;
+    }
+    spinRaf = any ? requestAnimationFrame(spinLoop) : null;
+    if (!any) spinPrev = 0;
+  }
+  function wakeSpin() {
+    if (!spinRaf) { spinPrev = 0; spinRaf = requestAnimationFrame(spinLoop); }
+  }
+
   /* the six cars on the showroom floor inside the scroll stage */
   var miniFloor = $('miniFloor');
-  var miniTiles = CARS.map(function (c) {
+  var miniSpins = [];
+  var miniTiles = CARS.map(function (c, i) {
     var d = document.createElement('div');
     d.className = 'mini';
     d.style.setProperty('--c', c.color);
     d.innerHTML = '<span class="mini-ring" aria-hidden="true"></span>' +
-      '<img src="' + c.img + '" alt="' + c.name + '" loading="lazy">' +
       '<div class="mini-lbl"><b>' + c.name + '</b><i>' + c.price + '</i></div>';
+    var msp = makeSpin(c, i, 34, i * 47);
+    d.insertBefore(msp.el, d.querySelector('.mini-lbl'));
     miniFloor.appendChild(d);
+    miniSpins.push(msp);
     return d;
   });
 
@@ -337,6 +402,12 @@
       markGearLabel(5);
       setSpeed(p, accent);
     }
+
+    /* spin the showroom floor cars only while that scene is on screen */
+    for (var mi = 0; mi < miniSpins.length; mi++) {
+      miniSpins[mi].active = scene === 'showroom' && miniTiles[mi].classList.contains('on');
+    }
+    wakeSpin();
   }
 
   window.addEventListener('scroll', function () {
@@ -354,6 +425,14 @@
      Showroom: turntables, floating labels, spec sheets
      ===================================================== */
   var floor = $('floor');
+  var cardSpins = [];
+  var cardIO = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var idx = Number(en.target.dataset.i);
+      var sp = cardSpins[idx];
+      if (sp) { sp.active = en.isIntersecting; wakeSpin(); }
+    });
+  }, { threshold: 0.12 }) : null;
 
   CARS.forEach(function (c, i) {
     var card = document.createElement('article');
@@ -366,12 +445,14 @@
     card.innerHTML =
       '<div class="turntable">' +
         '<div class="ring" aria-hidden="true"></div>' +
-        '<img src="' + c.img + '" alt="' + c.name + '" loading="lazy">' +
       '</div>' +
       '<div class="floatlabel">' +
         '<span class="dot" aria-hidden="true"></span>' +
         '<span class="lbl"><b>' + c.name + '</b><i>' + c.price + '</i></span>' +
       '</div>';
+    var cardSpin = makeSpin(c, i, 26, i * 60);
+    card.querySelector('.turntable').appendChild(cardSpin.el);
+    cardSpins.push(cardSpin);
     card.addEventListener('click', function () { openSheet(i); });
     card.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -380,6 +461,9 @@
       }
     });
     floor.appendChild(card);
+    if (cardIO) cardIO.observe(card);
+    else cardSpins[i].active = true;
+    wakeSpin();
   });
 
   var sheet = $('sheet');
