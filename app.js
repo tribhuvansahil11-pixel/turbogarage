@@ -383,7 +383,6 @@
   });
 
   var sheet = $('sheet');
-  var sheetImg = $('sheetImg');
   var sheetRare = $('sheetRare');
   var sheetName = $('sheetName');
   var sheetTag = $('sheetTag');
@@ -394,10 +393,97 @@
   var sheetOpen = false;
   var lastFocus = null;
 
+  /* ---------- 360 degree viewer: drag (or arrow keys) to spin the car ---------- */
+  var viewer = $('viewer');
+  var viewerStage = $('viewerStage');
+  var vwImgs = Array.prototype.slice.call(viewerStage.querySelectorAll('.vw'));
+  var vwTag = $('vwAngle');
+  var vwAngle = 0;
+  var vwDragging = false;
+  var vwLastX = 0;
+  var vwLastMove = 0;
+  var vwRaf = null;
+  var vwPrev = 0;
+
+  function showViews(i) {
+    var c = CARS[i];
+    var base = 'assets/';
+    vwImgs[0].src = c.img;
+    vwImgs[1].src = base + 'side' + (i + 1) + '.webp';
+    vwImgs[2].src = base + 'rear' + (i + 1) + '.webp';
+    vwImgs[3].src = base + 'side' + (i + 1) + '.webp';
+    vwImgs[3].style.transform = 'scaleX(-1)';
+    vwImgs.forEach(function (im, k) {
+      im.alt = k === 0 ? c.name + ', front view' : (k === 2 ? c.name + ', rear view' : c.name + ', side view');
+    });
+  }
+
+  function renderView() {
+    var a = ((vwAngle % 360) + 360) % 360;
+    var pos = a / 90;
+    var i0 = Math.floor(pos) % 4;
+    var f = pos - Math.floor(pos);
+    for (var k = 0; k < 4; k++) vwImgs[k].style.opacity = '0';
+    /* keep each view sharp, and blend quickly only between two views */
+    var t = clamp((f - 0.4) / 0.2, 0, 1);
+    t = t * t * (3 - 2 * t);
+    vwImgs[i0].style.opacity = '1';
+    if (t > 0.001) vwImgs[(i0 + 1) % 4].style.opacity = t.toFixed(3);
+    vwTag.textContent = Math.round(a) + '°';
+  }
+
+  function vwLoop(t) {
+    if (!sheetOpen) { vwRaf = null; return; }
+    if (!vwPrev) vwPrev = t;
+    var dt = Math.min(64, t - vwPrev) / 1000;
+    vwPrev = t;
+    if (!vwDragging && t - vwLastMove > 1600) {
+      /* gentle auto spin while the user is not touching it */
+      vwAngle += dt * 22;
+      renderView();
+    }
+    vwRaf = requestAnimationFrame(vwLoop);
+  }
+
+  viewer.addEventListener('pointerdown', function (e) {
+    vwDragging = true;
+    vwLastX = e.clientX;
+    vwLastMove = performance.now();
+    viewer.classList.add('dragging');
+    try { viewer.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  viewer.addEventListener('pointermove', function (e) {
+    if (!vwDragging) return;
+    var dx = e.clientX - vwLastX;
+    vwLastX = e.clientX;
+    vwAngle += dx * 0.55;
+    vwLastMove = performance.now();
+    renderView();
+  });
+  function endDrag() {
+    if (!vwDragging) return;
+    vwDragging = false;
+    vwLastMove = performance.now();
+    viewer.classList.remove('dragging');
+  }
+  viewer.addEventListener('pointerup', endDrag);
+  viewer.addEventListener('pointercancel', endDrag);
+  viewer.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      vwAngle += (e.key === 'ArrowRight' ? 30 : -30);
+      vwLastMove = performance.now();
+      renderView();
+    }
+  });
+
   function openSheet(i) {
     var c = CARS[i];
-    sheetImg.src = c.img;
-    sheetImg.alt = c.name;
+    showViews(i);
+    vwAngle = 0;
+    vwPrev = 0;
+    renderView();
+    if (!vwRaf) vwRaf = requestAnimationFrame(vwLoop);
     sheetRare.textContent = c.rare;
     sheetName.textContent = c.name;
     sheetTag.textContent = c.tag;
@@ -423,6 +509,7 @@
   function closeSheet() {
     if (!sheetOpen) return;
     sheetOpen = false;
+    endDrag();
     sheet.classList.remove('open');
     document.body.classList.remove('locked');
     setTimeout(function () {

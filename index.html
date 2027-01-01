@@ -122,7 +122,20 @@
     <span class="smallprint">Fan project, not linked to the brands.</span>
   </div>
   <div class="sheet-body">
-    <div class="sheet-media"><img id="sheetImg" alt=""></div>
+    <div class="sheet-media">
+      <div class="viewer" id="viewer" tabindex="0" role="application" aria-label="360 degree car view. Drag or use the arrow keys to spin.">
+        <div class="viewer-stage" id="viewerStage">
+          <img class="vw" alt="">
+          <img class="vw" alt="">
+          <img class="vw" alt="">
+          <img class="vw" alt="">
+        </div>
+        <span class="viewer-ring" aria-hidden="true"></span>
+        <span class="vw-tag" id="vwAngle">0°</span>
+        <span class="vw-360" aria-hidden="true">360°</span>
+      </div>
+      <p class="vw-hint">Drag to spin the car 360°</p>
+    </div>
     <div class="sheet-info">
       <p class="eyebrow">Rarity</p>
       <p class="rare" id="sheetRare">—</p>
