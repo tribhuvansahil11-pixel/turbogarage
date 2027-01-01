@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOCTURNE MOTORS — Six cars. One road.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050506'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='18' font-weight='700' text-anchor='middle' fill='%23f4f1ea'%3EN%3C/text%3E%3C/svg%3E">
+<meta name="description" content="A scroll-driven car dealership. Six rare cars, one drive, one showroom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#drive" aria-label="Nocturne Motors home">NOCTURNE<span>MOTORS</span></a>
+  <p class="smallprint">Fan project, not linked to the brands.</p>
+  <a class="top-cta" href="#showroom">Showroom <span aria-hidden="true">↓</span></a>
+</header>
+
+<main id="drive" class="drive">
+  <div class="stage" id="stage">
+
+    <!-- 01: the tunnel -->
+    <div class="scene hero active" data-scene="hero">
+      <img src="assets/tunnel.png" alt="A midnight blue car leaves a dark tunnel into daylight">
+      <div class="hero-copy">
+        <p class="eyebrow">A scroll-driven dealership</p>
+        <h1>Six cars.<br>One road.<br>Scroll to start.</h1>
+        <p class="hint"><span>Turn the key</span> Scroll down</p>
+      </div>
+    </div>
+
+    <!-- 02: the six gears -->
+    <div class="scene carscene" data-scene="car" id="carScene">
+      <div class="streaks" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="car-media"><img id="carImg" src="assets/car1.png" alt=""></div>
+      <div class="car-vignette" aria-hidden="true"></div>
+
+      <div class="detail" id="carDetail">
+        <p class="eyebrow" id="detailPart">Detail 01</p>
+        <p class="detail-line" id="detailLine">Four squares of light.</p>
+      </div>
+
+      <div class="reveal" id="carReveal">
+        <p class="eyebrow" id="carGearLabel">Gear 1</p>
+        <h2 id="carName">Noctis GT</h2>
+        <p class="car-tag" id="carTag">Grand tourer</p>
+        <div class="rows">
+          <p class="row row-rare" id="rowRare">1 of 60</p>
+          <p class="row row-km" id="rowKm">412 km</p>
+          <p class="row row-price" id="rowPrice">₹4.85 Cr</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 07: the sea road, top down -->
+    <div class="scene road" data-scene="road">
+      <img src="assets/road.png" alt="Top-down view of a car on a coastal road above the sea">
+      <div class="scene-copy">
+        <p class="eyebrow">Chapter 07</p>
+        <h2>The camera goes<br>top down.</h2>
+        <p>The road turns along the sea. One car, one line, no turns to take.</p>
+      </div>
+    </div>
+
+    <!-- 08: the door -->
+    <div class="scene door" data-scene="door">
+      <img src="assets/door.png" alt="Glass car showroom door at night">
+      <div class="scene-copy">
+        <p class="eyebrow">Chapter 08</p>
+        <h2>Stop at<br>the door.</h2>
+        <p>This is where a buyer should end. The keys are inside.</p>
+        <a class="btn" href="#showroom">Enter the showroom <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+
+    <!-- HUD: gear stick -->
+    <div class="gearhud" aria-label="Gear stick">
+      <svg viewBox="0 0 140 200" id="gearSvg" role="img" aria-label="Gear stick with gears 1 to 6"></svg>
+      <p class="hud-cap">Gear <b id="hudGear">N</b></p>
+    </div>
+
+    <!-- HUD: speedometer as scroll bar -->
+    <div class="speedo" aria-label="Speedometer, your scroll speed">
+      <svg viewBox="0 0 160 160" id="speedoSvg" aria-hidden="true"></svg>
+      <p class="speedo-read"><b id="speedNum">0</b><span>km/h</span></p>
+    </div>
+
+  </div>
+</main>
+
+<section class="showroom" id="showroom">
+  <div class="showroom-head">
+    <p class="eyebrow">The showroom</p>
+    <h2>Six cars on the floor.<br>Pick one.</h2>
+    <p class="showroom-note">Every car sits on its own turntable with a floating label. Click a label to open the spec sheet.</p>
+  </div>
+  <div class="floor" id="floor"></div>
+  <footer class="foot">
+    <p>Fan project, not linked to the brands.</p>
+    <p>Price, year and mileage are examples.</p>
+  </footer>
+</section>
+
+<!-- spec sheet -->
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetName">
+  <div class="sheet-bar">
+    <button class="back" id="sheetBack" type="button">← Back to showroom</button>
+    <span class="smallprint">Fan project, not linked to the brands.</span>
+  </div>
+  <div class="sheet-body">
+    <div class="sheet-media"><img id="sheetImg" alt=""></div>
+    <div class="sheet-info">
+      <p class="eyebrow">Rarity</p>
+      <p class="rare" id="sheetRare">—</p>
+      <h2 id="sheetName">—</h2>
+      <p class="car-tag" id="sheetTag"></p>
+      <dl class="specgrid" id="sheetSpecs"></dl>
+      <div class="sheet-row"><span>Mileage</span><b id="sheetKm"></b></div>
+      <div class="sheet-row sheet-row-price"><span>Price</span><b id="sheetPrice"></b></div>
+      <p class="fineprint">Price, year and mileage are examples.</p>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
