@@ -83,24 +83,45 @@
   var spinPrev = 0;
   var spinRaf = null;
 
-  /* eight views around the circle, every 45 degrees:
-     front, front 45, side, rear 45, rear, then the same three mirrored for the other side */
-  var SPIN_FRAMES = 8;
-  var SPIN_STEP = 360 / SPIN_FRAMES;
+  /* Cut-out views of each car, with the angle of each view.
+     All views are the same size and stand on the same line, so the car
+     stays glued to the plate and turns with it. The other half of the
+     circle is the same views mirrored. */
+  var SPIN_SHOTS = {
+    1: [0, 25, 45, 70, 90, 115, 135, 160, 180],
+    2: [0, 25, 45, 70, 90, 135, 160, 180],
+    3: [0, 25, 45, 70, 90, 115, 135, 160, 180],
+    4: [0, 25, 45, 70, 90, 115, 135, 180],
+    5: [0, 25, 45, 70, 90, 115, 135, 160, 180],
+    6: [0, 25, 45, 70, 90, 115, 135, 160, 180]
+  };
+
+  function spinFrames(i) {
+    var list = SPIN_SHOTS[i + 1] || SPIN_SHOTS[1];
+    var out = list.map(function (a) {
+      return { src: 'assets/spin/' + (i + 1) + '_' + a + '.webp', ang: a, flip: false };
+    });
+    for (var k = list.length - 2; k >= 1; k--) {
+      out.push({ src: 'assets/spin/' + (i + 1) + '_' + list[k] + '.webp', ang: 360 - list[k], flip: true });
+    }
+    return out;
+  }
+
+  /* pick the two views around an angle and the blend between them */
+  function pickFrames(fr, a) {
+    var n = fr.length;
+    var k = 0;
+    for (var j = 0; j < n; j++) {
+      if (fr[j].ang <= a) k = j;
+      else break;
+    }
+    var a0 = fr[k].ang;
+    var a1 = k + 1 < n ? fr[k + 1].ang : fr[0].ang + 360;
+    var f = clamp((a - a0) / (a1 - a0), 0, 1);
+    return { k: k, nxt: (k + 1) % n, t: f * f * (3 - 2 * f) };
+  }
 
   function makeSpin(c, i, speed, start) {
-    var base = 'assets/';
-    var n = i + 1;
-    var srcs = [
-      c.img,
-      base + 'f45_' + n + '.webp',
-      base + 'side' + n + '.webp',
-      base + 'f135_' + n + '.webp',
-      base + 'rear' + n + '.webp',
-      base + 'f135_' + n + '.webp',
-      base + 'side' + n + '.webp',
-      base + 'f45_' + n + '.webp'
-    ];
     var el = document.createElement('div');
     el.className = 'spin360';
     el.setAttribute('aria-hidden', 'true');
@@ -113,18 +134,19 @@
     var shots = document.createElement('div');
     shots.className = 'tt-shots';
     el.appendChild(shots);
-    var imgs = srcs.map(function (src, k) {
+    var frames = spinFrames(i);
+    var imgs = frames.map(function (f, k) {
       var im = document.createElement('img');
       im.className = 'vw';
-      im.src = src;
+      im.src = f.src;
       im.alt = '';
       im.decoding = 'async';
-      if (k > 0) im.loading = 'lazy';
-      if (k > 4) im.style.transform = 'scaleX(-1)';
+      if (k > 1) im.loading = 'lazy';
+      if (f.flip) im.style.transform = 'scaleX(-1)';
       shots.appendChild(im);
       return im;
     });
-    var sp = { el: el, imgs: imgs, angle: start || 0, speed: speed, active: false };
+    var sp = { el: el, frames: frames, imgs: imgs, angle: start || 0, speed: speed, active: false, a: -1, b: -1 };
     drawSpin(sp);
     spinners.push(sp);
     return sp;
@@ -132,14 +154,16 @@
 
   function drawSpin(sp) {
     var a = ((sp.angle % 360) + 360) % 360;
-    var pos = a / SPIN_STEP;
-    var i0 = Math.floor(pos) % SPIN_FRAMES;
-    var f = pos - Math.floor(pos);
+    var p = pickFrames(sp.frames, a);
+    if (sp.a !== p.k || sp.b !== p.nxt) {
+      if (sp.a >= 0 && sp.a !== p.k && sp.a !== p.nxt) sp.imgs[sp.a].style.opacity = '0';
+      if (sp.b >= 0 && sp.b !== p.k && sp.b !== p.nxt) sp.imgs[sp.b].style.opacity = '0';
+      sp.a = p.k;
+      sp.b = p.nxt;
+    }
     /* smooth cross-fade from one view into the next: no steps, no jumps */
-    var t = f * f * (3 - 2 * f);
-    for (var k = 0; k < SPIN_FRAMES; k++) sp.imgs[k].style.opacity = '0';
-    sp.imgs[i0].style.opacity = '1';
-    if (t > 0.001) sp.imgs[(i0 + 1) % SPIN_FRAMES].style.opacity = t.toFixed(3);
+    sp.imgs[p.k].style.opacity = '1';
+    sp.imgs[p.nxt].style.opacity = p.t > 0.001 ? p.t.toFixed(3) : '0';
     /* the plate turns with the car, full circle */
     sp.el.style.setProperty('--rot', a.toFixed(2) + 'deg');
   }
@@ -506,7 +530,8 @@
   /* ---------- 360 degree viewer: drag (or arrow keys) to spin the car ---------- */
   var viewer = $('viewer');
   var viewerStage = $('viewerStage');
-  var vwImgs = Array.prototype.slice.call(viewerStage.querySelectorAll('.vw'));
+  var vwImgs = [];
+  var vwFrames = [];
   var vwTag = $('vwAngle');
   var vwAngle = 0;
   var vwDragging = false;
@@ -517,28 +542,26 @@
 
   function showViews(i) {
     var c = CARS[i];
-    var base = 'assets/';
-    vwImgs[0].src = c.img;
-    vwImgs[1].src = base + 'side' + (i + 1) + '.webp';
-    vwImgs[2].src = base + 'rear' + (i + 1) + '.webp';
-    vwImgs[3].src = base + 'side' + (i + 1) + '.webp';
-    vwImgs[3].style.transform = 'scaleX(-1)';
-    vwImgs.forEach(function (im, k) {
-      im.alt = k === 0 ? c.name + ', front view' : (k === 2 ? c.name + ', rear view' : c.name + ', side view');
+    vwFrames = spinFrames(i);
+    viewerStage.innerHTML = '';
+    vwImgs = vwFrames.map(function (f, k) {
+      var im = document.createElement('img');
+      im.className = 'vw';
+      im.src = f.src;
+      im.alt = k === 0 ? c.name + ', 360 degree view' : '';
+      im.decoding = 'async';
+      if (f.flip) im.style.transform = 'scaleX(-1)';
+      viewerStage.appendChild(im);
+      return im;
     });
   }
 
   function renderView() {
     var a = ((vwAngle % 360) + 360) % 360;
-    var pos = a / 90;
-    var i0 = Math.floor(pos) % 4;
-    var f = pos - Math.floor(pos);
-    for (var k = 0; k < 4; k++) vwImgs[k].style.opacity = '0';
-    /* keep each view sharp, and blend quickly only between two views */
-    var t = clamp((f - 0.4) / 0.2, 0, 1);
-    t = t * t * (3 - 2 * t);
-    vwImgs[i0].style.opacity = '1';
-    if (t > 0.001) vwImgs[(i0 + 1) % 4].style.opacity = t.toFixed(3);
+    var p = pickFrames(vwFrames, a);
+    for (var k = 0; k < vwImgs.length; k++) vwImgs[k].style.opacity = '0';
+    vwImgs[p.k].style.opacity = '1';
+    if (p.t > 0.001) vwImgs[p.nxt].style.opacity = p.t.toFixed(3);
     vwTag.textContent = Math.round(a) + '°';
   }
 
