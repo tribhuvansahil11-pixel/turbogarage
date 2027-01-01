@@ -88,12 +88,12 @@
      stays glued to the plate and turns with it. The other half of the
      circle is the same views mirrored. */
   var SPIN_SHOTS = {
-    1: [0, 25, 45, 70, 90, 115, 135, 160, 180],
-    2: [0, 25, 45, 70, 90, 135, 160, 180],
-    3: [0, 25, 45, 70, 90, 115, 135, 160, 180],
-    4: [0, 25, 45, 70, 90, 115, 135, 180],
-    5: [0, 25, 45, 70, 90, 115, 135, 160, 180],
-    6: [0, 25, 45, 70, 90, 115, 135, 160, 180]
+    1: [0, 12, 25, 35, 45, 57, 70, 80, 90, 102, 115, 135, 160, 180],
+    2: [0, 12, 25, 35, 45, 57, 70, 90, 102, 135, 160, 180],
+    3: [0, 12, 25, 35, 45, 57, 70, 80, 90, 102, 115, 135, 160, 180],
+    4: [0, 12, 25, 35, 45, 57, 70, 80, 90, 102, 115, 135, 180],
+    5: [0, 12, 25, 35, 45, 57, 70, 80, 90, 102, 115, 135, 160, 180],
+    6: [0, 12, 25, 35, 45, 57, 70, 90, 102, 115, 135, 160, 180]
   };
 
   function spinFrames(i) {
@@ -161,9 +161,9 @@
       sp.a = p.k;
       sp.b = p.nxt;
     }
-    /* smooth cross-fade from one view into the next: no steps, no jumps */
-    sp.imgs[p.k].style.opacity = '1';
-    sp.imgs[p.nxt].style.opacity = p.t > 0.001 ? p.t.toFixed(3) : '0';
+    /* true cross-fade: the current view fades out as the next fades in */
+    sp.imgs[p.k].style.opacity = (1 - p.t).toFixed(3);
+    sp.imgs[p.nxt].style.opacity = p.t.toFixed(3);
     /* the plate turns with the car, full circle */
     sp.el.style.setProperty('--rot', a.toFixed(2) + 'deg');
   }
@@ -560,7 +560,7 @@
     var a = ((vwAngle % 360) + 360) % 360;
     var p = pickFrames(vwFrames, a);
     for (var k = 0; k < vwImgs.length; k++) vwImgs[k].style.opacity = '0';
-    vwImgs[p.k].style.opacity = '1';
+    vwImgs[p.k].style.opacity = (1 - p.t).toFixed(3);
     if (p.t > 0.001) vwImgs[p.nxt].style.opacity = p.t.toFixed(3);
     vwTag.textContent = Math.round(a) + '°';
   }
