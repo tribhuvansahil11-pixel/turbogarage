@@ -1,0 +1,389 @@
+(function () {
+  'use strict';
+
+  /* Six cars, one per gear. Names are original. Fan project. */
+  var CARS = [
+    {
+      name: 'Noctis GT', tag: 'Grand tourer · 2026', img: 'assets/car1.png', color: '#5b8cff',
+      detail: { part: 'Detail 01 — Headlights', line: 'Four squares of light.', origin: '36% 50%', zoom: 2.6 },
+      rare: '1 of 60', km: '412 km', price: '₹4.85 Cr',
+      specs: { Engine: '4.0 L twin-turbo V8', Power: '720 hp', '0–100 km/h': '3.1 s', 'Top speed': '325 km/h', Year: '2026', Drive: 'Rear-wheel drive' }
+    },
+    {
+      name: 'Vanta RS', tag: 'Track special · 2025', img: 'assets/car2.png', color: '#ff4d4d',
+      detail: { part: 'Detail 02 — Engine cover', line: 'Eight litres. Four turbos.', origin: '62% 52%', zoom: 2.7 },
+      rare: '1 of 40', km: '280 km', price: '₹3.60 Cr',
+      specs: { Engine: '3.8 L twin-turbo flat-six', Power: '690 hp', '0–100 km/h': '2.9 s', 'Top speed': '315 km/h', Year: '2025', Drive: 'Rear-wheel drive' }
+    },
+    {
+      name: 'Solace 600', tag: 'Open roadster · 2026', img: 'assets/car3.png', color: '#cfd6e2',
+      detail: { part: 'Detail 03 — Taillight', line: 'One line, end to end.', origin: '70% 52%', zoom: 2.6 },
+      rare: '1 of 90', km: '95 km', price: '₹2.95 Cr',
+      specs: { Engine: '3.0 L inline-six', Power: '560 hp', '0–100 km/h': '3.4 s', 'Top speed': '300 km/h', Year: '2026', Drive: 'Rear-wheel drive' }
+    },
+    {
+      name: 'Ember R', tag: 'Mid-engine supercar · 2026', img: 'assets/car4.png', color: '#ff8a3d',
+      detail: { part: 'Detail 04 — Wheel and brake', line: 'Ten spokes. One nut.', origin: '30% 70%', zoom: 2.7 },
+      rare: '1 of 25', km: '640 km', price: '₹5.40 Cr',
+      specs: { Engine: '3.9 L twin-turbo V8', Power: '780 hp', '0–100 km/h': '2.8 s', 'Top speed': '330 km/h', Year: '2026', Drive: 'All-wheel drive' }
+    },
+    {
+      name: 'Halcyon S', tag: "Gentleman's grand tourer · 2026", img: 'assets/car5.png', color: '#3ddc97',
+      detail: { part: 'Detail 05 — Grille', line: 'Nine slats. No chrome.', origin: '42% 58%', zoom: 2.7 },
+      rare: '1 of 75', km: '2,140 km', price: '₹3.20 Cr',
+      specs: { Engine: '3.5 L twin-turbo V8', Power: '640 hp', '0–100 km/h': '3.5 s', 'Top speed': '310 km/h', Year: '2026', Drive: 'Rear-wheel drive' }
+    },
+    {
+      name: 'Apex V12', tag: 'Flagship hypercar · 2026', img: 'assets/car6.png', color: '#e2b64d',
+      detail: { part: 'Detail 06 — Rear wing', line: 'Downforce, not décor.', origin: '68% 40%', zoom: 2.4 },
+      rare: '1 of 12', km: '150 km', price: '₹9.75 Cr',
+      specs: { Engine: '8.0 L quad-turbo W16', Power: '1,480 hp', '0–100 km/h': '2.4 s', 'Top speed': '420 km/h', Year: '2026', Drive: 'All-wheel drive' }
+    }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+
+  /* =====================================================
+     The drive: one pinned stage, driven by scroll progress
+     ===================================================== */
+  var drive = $('drive');
+  var stage = $('stage');
+  var scenes = Array.prototype.slice.call(document.querySelectorAll('.scene'));
+  var carScene = $('carScene');
+  var carImg = $('carImg');
+  var carMedia = carScene.querySelector('.car-media');
+  var streaks = carScene.querySelector('.streaks');
+  var carDetail = $('carDetail');
+  var carReveal = $('carReveal');
+  var detailPart = $('detailPart');
+  var detailLine = $('detailLine');
+  var carGearLabel = $('carGearLabel');
+  var carName = $('carName');
+  var carTag = $('carTag');
+  var rowRare = $('rowRare');
+  var rowKm = $('rowKm');
+  var rowPrice = $('rowPrice');
+  var hudGear = $('hudGear');
+  var speedNum = $('speedNum');
+
+  /* scroll progress windows (0 to 1) */
+  var HERO_END = 0.07;
+  var CARS_START = 0.07;
+  var CARS_END = 0.86;
+  var ROAD_END = 0.93;
+
+  var carIdx = -1;
+  var activeScene = 'hero';
+  var ticking = false;
+
+  /* ---------- small SVG helper ---------- */
+  var NS = 'http://www.w3.org/2000/svg';
+  function mk(tag, attrs, parent) {
+    var el = document.createElementNS(NS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* ---------- gear stick: H pattern, gears 1 to 6 ---------- */
+  var gearSvg = $('gearSvg');
+  var GX = [30, 70, 110], GT = 46, GB = 154, GM = 100;
+  /* the stick route: 1 -> 2 -> 3 -> 4 -> 5 -> 6, through the centre bar */
+  var gearVerts = [
+    [GX[0], GT], [GX[0], GB],            /* 1, 2 */
+    [GX[0], GM], [GX[1], GM], [GX[1], GT], /* gate to 3 */
+    [GX[1], GB],                          /* 4 */
+    [GX[1], GM], [GX[2], GM], [GX[2], GT], /* gate to 5 */
+    [GX[2], GB]                           /* 6 */
+  ];
+  var gearAnchors = [0, 1, 4, 5, 8, 9];
+  var gearCum = [0];
+  for (var vi = 1; vi < gearVerts.length; vi++) {
+    var va = gearVerts[vi - 1], vb = gearVerts[vi];
+    gearCum.push(gearCum[vi - 1] + Math.hypot(vb[0] - va[0], vb[1] - va[1]));
+  }
+  var centerLen = gearCum[2];
+
+  var gateStroke = 'rgba(255,255,255,.22)';
+  GX.forEach(function (x) {
+    mk('line', { x1: x, y1: GT, x2: x, y2: GB, stroke: gateStroke, 'stroke-width': 6, 'stroke-linecap': 'round' }, gearSvg);
+  });
+  mk('line', { x1: GX[0], y1: GM, x2: GX[2], y2: GM, stroke: gateStroke, 'stroke-width': 6, 'stroke-linecap': 'round' }, gearSvg);
+
+  var gearPathD = 'M ' + gearVerts.map(function (v) { return v.join(' '); }).join(' L ');
+  var gearPath = mk('path', { d: gearPathD, fill: 'none', stroke: 'none' }, gearSvg);
+
+  var gearLabelPos = [
+    [GX[0], 28], [GX[0], 184], [GX[1], 28], [GX[1], 184], [GX[2], 28], [GX[2], 184]
+  ];
+  var gearLabels = gearLabelPos.map(function (pos, i) {
+    var t = mk('text', {
+      x: pos[0], y: pos[1], 'text-anchor': 'middle', 'font-size': 11,
+      'font-family': "'IBM Plex Mono', monospace", fill: 'rgba(255,255,255,.4)'
+    }, gearSvg);
+    t.textContent = String(i + 1);
+    return t;
+  });
+
+  var gearDot = mk('circle', { r: 6, cx: gearVerts[2][0], cy: gearVerts[2][1], fill: '#5b8cff' }, gearSvg);
+
+  /* g: 0..5, fractional between gears; null means neutral (centre bar) */
+  function gearLength(g) {
+    if (g === null) return centerLen;
+    if (g <= 0) return gearCum[gearAnchors[0]];
+    if (g >= 5) return gearCum[gearAnchors[5]];
+    var i = Math.floor(g), f = g - i;
+    return gearCum[gearAnchors[i]] + (gearCum[gearAnchors[i + 1]] - gearCum[gearAnchors[i]]) * f;
+  }
+  function setGearDot(g, color) {
+    var pt = gearPath.getPointAtLength(gearLength(g));
+    gearDot.setAttribute('cx', pt.x.toFixed(2));
+    gearDot.setAttribute('cy', pt.y.toFixed(2));
+    if (color) gearDot.setAttribute('fill', color);
+  }
+  function markGearLabel(idx) {
+    gearLabels.forEach(function (t, i) {
+      t.setAttribute('fill', i === idx ? '#ffffff' : 'rgba(255,255,255,.4)');
+    });
+  }
+
+  /* ---------- speedometer ---------- */
+  var speedoSvg = $('speedoSvg');
+  var SX = 80, SY = 80;
+  function pol(ang, r) {
+    var rad = ang * Math.PI / 180;
+    return [SX + r * Math.sin(rad), SY - r * Math.cos(rad)];
+  }
+  function arcPath(r, a0, a1) {
+    var p0 = pol(a0, r), p1 = pol(a1, r);
+    return 'M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2);
+  }
+  mk('circle', { cx: SX, cy: SY, r: 77, fill: 'rgba(5,5,6,.6)', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 1 }, speedoSvg);
+
+  var speedArc = mk('path', { d: arcPath(65, -120, 120), fill: 'none', stroke: '#5b8cff', 'stroke-width': 2, 'stroke-linecap': 'round' }, speedoSvg);
+  var speedArcLen = speedArc.getTotalLength();
+  speedArc.setAttribute('stroke-dasharray', '0 ' + speedArcLen.toFixed(1));
+
+  for (var ang = -120; ang <= 120; ang += 20) {
+    var major = ((ang + 120) % 40 === 0);
+    var tp0 = pol(ang, major ? 52 : 55), tp1 = pol(ang, 58);
+    mk('line', {
+      x1: tp0[0].toFixed(2), y1: tp0[1].toFixed(2), x2: tp1[0].toFixed(2), y2: tp1[1].toFixed(2),
+      stroke: 'rgba(255,255,255,' + (major ? '.6' : '.28') + ')', 'stroke-width': major ? 2 : 1.2
+    }, speedoSvg);
+  }
+  [[-120, '0'], [0, '210'], [120, '420']].forEach(function (pair) {
+    var pt = pol(pair[0], 42);
+    var t = mk('text', {
+      x: pt[0].toFixed(2), y: (pt[1] + 3).toFixed(2), 'text-anchor': 'middle', 'font-size': 9,
+      'font-family': "'IBM Plex Mono', monospace", fill: 'rgba(244,241,234,.5)'
+    }, speedoSvg);
+    t.textContent = pair[1];
+  });
+
+  var speedNeedle = mk('g', { transform: 'rotate(-120 80 80)' }, speedoSvg);
+  mk('line', { x1: SX, y1: SY, x2: SX, y2: SY - 46, stroke: '#f4f1ea', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, speedNeedle);
+  mk('circle', { cx: SX, cy: SY, r: 5, fill: '#f4f1ea' }, speedoSvg);
+  mk('circle', { cx: SX, cy: SY, r: 2, fill: '#050506' }, speedoSvg);
+
+  function setSpeed(p, color) {
+    speedNeedle.setAttribute('transform', 'rotate(' + (-120 + p * 240).toFixed(2) + ' 80 80)');
+    speedArc.setAttribute('stroke', color);
+    speedArc.setAttribute('stroke-dasharray', (speedArcLen * p).toFixed(1) + ' ' + speedArcLen.toFixed(1));
+    speedNum.textContent = String(Math.round(p * 420));
+  }
+
+  /* ---------- scene + car logic ---------- */
+  function setScene(name) {
+    if (name === activeScene) return;
+    activeScene = name;
+    scenes.forEach(function (s) {
+      s.classList.toggle('active', s.getAttribute('data-scene') === name);
+    });
+  }
+
+  function setCar(idx) {
+    carIdx = idx;
+    var c = CARS[idx];
+    stage.style.setProperty('--accent', c.color);
+    carScene.style.setProperty('--accent', c.color);
+
+    carImg.src = c.img;
+    carImg.alt = c.name + ', ' + c.tag;
+
+    detailPart.textContent = c.detail.part;
+    detailLine.textContent = c.detail.line;
+    carGearLabel.textContent = 'Gear ' + (idx + 1);
+    carName.textContent = c.name;
+    carTag.textContent = c.tag;
+    rowRare.textContent = c.rare;
+    rowKm.textContent = c.km;
+    rowPrice.textContent = c.price;
+
+    /* slide the new car in, with three speed streaks behind it */
+    carMedia.classList.remove('enter');
+    void carMedia.offsetWidth;
+    carMedia.classList.add('enter');
+
+    streaks.classList.remove('run');
+    void streaks.offsetWidth;
+    streaks.classList.add('run');
+  }
+
+  /* s: 0..1 inside one car chapter.
+     First zoom on one detail, then the reveal: rare first, km, price last. */
+  function setSub(s, c) {
+    var detailMode = s < 0.42;
+    carDetail.classList.toggle('on', detailMode);
+    carReveal.classList.toggle('on', !detailMode);
+
+    if (detailMode) {
+      carImg.style.transformOrigin = c.detail.origin;
+      carImg.style.transform = 'scale(' + c.detail.zoom + ')';
+    } else {
+      carImg.style.transformOrigin = '50% 50%';
+      carImg.style.transform = 'scale(1.02)';
+    }
+
+    rowRare.classList.toggle('on', !detailMode && s >= 0.52);
+    rowKm.classList.toggle('on', !detailMode && s >= 0.66);
+    rowPrice.classList.toggle('on', !detailMode && s >= 0.80);
+  }
+
+  function update() {
+    var max = drive.offsetHeight - window.innerHeight;
+    var p = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
+
+    var scene = 'door';
+    if (p < HERO_END) scene = 'hero';
+    else if (p < CARS_END) scene = 'car';
+    else if (p < ROAD_END) scene = 'road';
+    setScene(scene);
+
+    var accent = carIdx >= 0 ? CARS[carIdx].color : '#5b8cff';
+
+    if (scene === 'car') {
+      var seg = (CARS_END - CARS_START) / CARS.length;
+      var raw = (p - CARS_START) / seg;
+      var idx = Math.min(CARS.length - 1, Math.floor(raw));
+      var s = clamp(raw - idx, 0, 1);
+      var c = CARS[idx];
+
+      if (idx !== carIdx) setCar(idx);
+
+      setSub(s, c);
+      setGearDot(idx + Math.min(s, 0.999), c.color);
+      hudGear.textContent = String(idx + 1);
+      markGearLabel(idx);
+      setSpeed(p, c.color);
+    } else if (scene === 'hero') {
+      setGearDot(null, '#5b8cff');
+      hudGear.textContent = 'N';
+      markGearLabel(-1);
+      setSpeed(p, '#5b8cff');
+    } else {
+      setGearDot(5, accent);
+      hudGear.textContent = '6';
+      markGearLabel(5);
+      setSpeed(p, accent);
+    }
+  }
+
+  window.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      update();
+    });
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+
+  /* =====================================================
+     Showroom: turntables, floating labels, spec sheets
+     ===================================================== */
+  var floor = $('floor');
+
+  CARS.forEach(function (c, i) {
+    var card = document.createElement('article');
+    card.className = 'car-card';
+    card.dataset.i = String(i);
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', 'Open spec sheet for ' + c.name);
+    card.style.setProperty('--c', c.color);
+    card.innerHTML =
+      '<div class="turntable">' +
+        '<div class="ring" aria-hidden="true"></div>' +
+        '<img src="' + c.img + '" alt="' + c.name + '" loading="lazy">' +
+      '</div>' +
+      '<div class="floatlabel">' +
+        '<span class="dot" aria-hidden="true"></span>' +
+        '<span class="lbl"><b>' + c.name + '</b><i>' + c.price + '</i></span>' +
+      '</div>';
+    card.addEventListener('click', function () { openSheet(i); });
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openSheet(i);
+      }
+    });
+    floor.appendChild(card);
+  });
+
+  var sheet = $('sheet');
+  var sheetImg = $('sheetImg');
+  var sheetRare = $('sheetRare');
+  var sheetName = $('sheetName');
+  var sheetTag = $('sheetTag');
+  var sheetSpecs = $('sheetSpecs');
+  var sheetKm = $('sheetKm');
+  var sheetPrice = $('sheetPrice');
+  var sheetBack = $('sheetBack');
+  var sheetOpen = false;
+  var lastFocus = null;
+
+  function openSheet(i) {
+    var c = CARS[i];
+    sheetImg.src = c.img;
+    sheetImg.alt = c.name;
+    sheetRare.textContent = c.rare;
+    sheetName.textContent = c.name;
+    sheetTag.textContent = c.tag;
+    sheetKm.textContent = c.km;
+    sheetPrice.textContent = c.price;
+
+    var rows = '';
+    for (var k in c.specs) {
+      rows += '<div><dt>' + k + '</dt><dd>' + c.specs[k] + '</dd></div>';
+    }
+    sheetSpecs.innerHTML = rows;
+
+    sheet.style.setProperty('--accent', c.color);
+
+    lastFocus = document.activeElement;
+    sheet.hidden = false;
+    requestAnimationFrame(function () { sheet.classList.add('open'); });
+    document.body.classList.add('locked');
+    sheetOpen = true;
+    sheetBack.focus();
+  }
+
+  function closeSheet() {
+    if (!sheetOpen) return;
+    sheetOpen = false;
+    sheet.classList.remove('open');
+    document.body.classList.remove('locked');
+    setTimeout(function () {
+      if (!sheetOpen) sheet.hidden = true;
+    }, 380);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  sheetBack.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSheet();
+  });
+})();
