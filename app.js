@@ -66,11 +66,34 @@
   var hudGear = $('hudGear');
   var speedNum = $('speedNum');
 
+  /* door drive-in + showroom stage refs */
+  var doorScene = $('doorScene');
+  var doorBg = doorScene.querySelector('.door-bg');
+  var doorCopy = $('doorCopy');
+  var driveCar = $('driveCar');
+  var driveCarImg = $('driveCarImg');
+  var showfloorScene = $('showfloorScene');
+  var showfloorBg = showfloorScene.querySelector('.showfloor-bg');
+
+  /* the six cars on the showroom floor inside the scroll stage */
+  var miniFloor = $('miniFloor');
+  var miniTiles = CARS.map(function (c) {
+    var d = document.createElement('div');
+    d.className = 'mini';
+    d.style.setProperty('--c', c.color);
+    d.innerHTML = '<span class="mini-ring" aria-hidden="true"></span>' +
+      '<img src="' + c.img + '" alt="' + c.name + '" loading="lazy">' +
+      '<div class="mini-lbl"><b>' + c.name + '</b><i>' + c.price + '</i></div>';
+    miniFloor.appendChild(d);
+    return d;
+  });
+
   /* scroll progress windows (0 to 1) */
-  var HERO_END = 0.07;
-  var CARS_START = 0.07;
-  var CARS_END = 0.86;
-  var ROAD_END = 0.93;
+  var HERO_END = 0.06;
+  var CARS_START = 0.06;
+  var CARS_END = 0.72;
+  var ROAD_END = 0.80;
+  var DOOR_END = 0.90;
 
   var carIdx = -1;
   var activeScene = 'hero';
@@ -201,6 +224,7 @@
     scenes.forEach(function (s) {
       s.classList.toggle('active', s.getAttribute('data-scene') === name);
     });
+    stage.classList.toggle('arrived', name === 'showroom');
   }
 
   function setCar(idx) {
@@ -255,10 +279,11 @@
     var max = drive.offsetHeight - window.innerHeight;
     var p = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
 
-    var scene = 'door';
+    var scene = 'showroom';
     if (p < HERO_END) scene = 'hero';
     else if (p < CARS_END) scene = 'car';
     else if (p < ROAD_END) scene = 'road';
+    else if (p < DOOR_END) scene = 'door';
     setScene(scene);
 
     var accent = carIdx >= 0 ? CARS[carIdx].color : '#5b8cff';
@@ -282,7 +307,31 @@
       hudGear.textContent = 'N';
       markGearLabel(-1);
       setSpeed(p, '#5b8cff');
+    } else if (scene === 'door') {
+      /* the car drives up to the door and into the showroom */
+      var dp = clamp((p - ROAD_END) / (DOOR_END - ROAD_END), 0, 1);
+      var e = dp * dp * (3 - 2 * dp);
+      var last = CARS[carIdx >= 0 ? carIdx : CARS.length - 1];
+      if (driveCarImg.getAttribute('src') !== last.img) driveCarImg.src = last.img;
+      doorBg.style.transform = 'scale(' + (1.04 + e * 0.24).toFixed(3) + ')';
+      var dx = (-40 + 40 * e).toFixed(2);
+      var dy = (20 - 18 * e).toFixed(2);
+      var ds = (1.15 - 0.95 * e).toFixed(3);
+      var dfade = 1 - clamp((dp - 0.72) / 0.24, 0, 1);
+      driveCar.style.transform = 'translate(' + dx + 'vw,' + dy + 'vh) translate(-50%,-50%) scale(' + ds + ')';
+      driveCar.style.opacity = dfade.toFixed(3);
+      doorCopy.style.opacity = (1 - clamp((dp - 0.4) / 0.22, 0, 1)).toFixed(3);
+      setGearDot(5, accent);
+      hudGear.textContent = '6';
+      markGearLabel(5);
+      setSpeed(p, accent);
     } else {
+      /* inside the showroom: the six cars roll onto the floor one by one */
+      var sp = clamp((p - DOOR_END) / (1 - DOOR_END), 0, 1);
+      showfloorBg.style.transform = 'scale(' + (1.14 - sp * 0.12).toFixed(3) + ')';
+      for (var ti = 0; ti < miniTiles.length; ti++) {
+        miniTiles[ti].classList.toggle('on', sp > 0.1 + ti * 0.085);
+      }
       setGearDot(5, accent);
       hudGear.textContent = '6';
       markGearLabel(5);

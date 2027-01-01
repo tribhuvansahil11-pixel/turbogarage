@@ -65,14 +65,25 @@
       </div>
     </div>
 
-    <!-- 08: the door -->
-    <div class="scene door" data-scene="door">
-      <img src="assets/door.webp" alt="Glass car showroom door at night">
-      <div class="scene-copy">
+    <!-- 08: the door: the car drives into the showroom -->
+    <div class="scene door" data-scene="door" id="doorScene">
+      <img class="door-bg" src="assets/door.webp" alt="Glass car showroom door at night">
+      <div class="streaks drive-streaks" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="drive-car" id="driveCar" aria-hidden="true"><img id="driveCarImg" src="assets/car6.webp" alt=""></div>
+      <div class="scene-copy" id="doorCopy">
         <p class="eyebrow">Chapter 08</p>
-        <h2>Stop at<br>the door.</h2>
-        <p>This is where a buyer should end. The keys are inside.</p>
-        <a class="btn" href="#showroom">Enter the showroom <span aria-hidden="true">↓</span></a>
+        <h2>Drive in.</h2>
+        <p>The lights are on. The car rolls up to the door and into the showroom.</p>
+      </div>
+    </div>
+
+    <!-- 09: the showroom floor -->
+    <div class="scene showfloor" data-scene="showroom" id="showfloorScene">
+      <img class="showfloor-bg" src="assets/showroom.webp" alt="Dark car showroom with round turntables and spotlights">
+      <div class="showfloor-wrap">
+        <p class="eyebrow">The showroom</p>
+        <h2>Six cars on the floor.</h2>
+        <div class="mini-floor" id="miniFloor"></div>
       </div>
     </div>
 
