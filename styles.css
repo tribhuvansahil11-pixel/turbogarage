@@ -164,6 +164,7 @@ p{margin:0}
 .tt-shots{position:absolute;inset:0;z-index:2}
 .tt-shots .vw{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:opacity}
 .tt-plate{position:absolute;z-index:1;left:3%;right:3%;bottom:0;height:52%;perspective:620px;perspective-origin:50% 30%;pointer-events:none}
+.tt-shadow{position:absolute;left:22%;right:22%;top:44%;height:22%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.9),transparent);filter:blur(6px);z-index:3}
 .tt-disc{position:absolute;left:50%;top:50%;width:100%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) rotateX(72deg) rotateZ(var(--rot,0deg));background:radial-gradient(circle at 50% 46%,#2c313d 0%,#141821 42%,#07080c 74%,#030407 100%);box-shadow:0 0 46px -8px var(--c),inset 0 0 44px rgba(0,0,0,.8);will-change:transform}
 .tt-disc::before{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(var(--c) 0 1.1deg,transparent 1.1deg 12deg);-webkit-mask:radial-gradient(circle,transparent 37%,#000 38% 45%,transparent 46%);mask:radial-gradient(circle,transparent 37%,#000 38% 45%,transparent 46%);opacity:.9}
 .tt-disc::after{content:'';position:absolute;inset:1.4%;border-radius:50%;border:2px solid var(--c);opacity:.7;box-shadow:0 0 28px var(--c),inset 0 0 36px rgba(0,0,0,.85)}

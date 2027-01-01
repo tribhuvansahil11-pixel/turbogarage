@@ -83,18 +83,33 @@
   var spinPrev = 0;
   var spinRaf = null;
 
+  /* eight views around the circle, every 45 degrees:
+     front, front 45, side, rear 45, rear, then the same three mirrored for the other side */
+  var SPIN_FRAMES = 8;
+  var SPIN_STEP = 360 / SPIN_FRAMES;
+
   function makeSpin(c, i, speed, start) {
     var base = 'assets/';
-    var srcs = [c.img, base + 'side' + (i + 1) + '.webp', base + 'rear' + (i + 1) + '.webp', base + 'side' + (i + 1) + '.webp'];
+    var n = i + 1;
+    var srcs = [
+      c.img,
+      base + 'f45_' + n + '.webp',
+      base + 'side' + n + '.webp',
+      base + 'f135_' + n + '.webp',
+      base + 'rear' + n + '.webp',
+      base + 'f135_' + n + '.webp',
+      base + 'side' + n + '.webp',
+      base + 'f45_' + n + '.webp'
+    ];
     var el = document.createElement('div');
     el.className = 'spin360';
     el.setAttribute('aria-hidden', 'true');
     /* the round turntable plate the car stands on */
     var plate = document.createElement('div');
     plate.className = 'tt-plate';
-    plate.innerHTML = '<span class="tt-disc"></span>';
+    plate.innerHTML = '<span class="tt-shadow"></span><span class="tt-disc"></span>';
     el.appendChild(plate);
-    /* the four views of the car, stacked and cross-faded */
+    /* the views of the car, stacked and cross-faded */
     var shots = document.createElement('div');
     shots.className = 'tt-shots';
     el.appendChild(shots);
@@ -105,7 +120,7 @@
       im.alt = '';
       im.decoding = 'async';
       if (k > 0) im.loading = 'lazy';
-      if (k === 3) im.style.transform = 'scaleX(-1)';
+      if (k > 4) im.style.transform = 'scaleX(-1)';
       shots.appendChild(im);
       return im;
     });
@@ -117,14 +132,14 @@
 
   function drawSpin(sp) {
     var a = ((sp.angle % 360) + 360) % 360;
-    var pos = a / 90;
-    var i0 = Math.floor(pos) % 4;
+    var pos = a / SPIN_STEP;
+    var i0 = Math.floor(pos) % SPIN_FRAMES;
     var f = pos - Math.floor(pos);
-    var t = clamp((f - 0.44) / 0.12, 0, 1);
-    t = t * t * (3 - 2 * t);
-    for (var k = 0; k < 4; k++) sp.imgs[k].style.opacity = '0';
+    /* smooth cross-fade from one view into the next: no steps, no jumps */
+    var t = f * f * (3 - 2 * f);
+    for (var k = 0; k < SPIN_FRAMES; k++) sp.imgs[k].style.opacity = '0';
     sp.imgs[i0].style.opacity = '1';
-    if (t > 0.001) sp.imgs[(i0 + 1) % 4].style.opacity = t.toFixed(3);
+    if (t > 0.001) sp.imgs[(i0 + 1) % SPIN_FRAMES].style.opacity = t.toFixed(3);
     /* the plate turns with the car, full circle */
     sp.el.style.setProperty('--rot', a.toFixed(2) + 'deg');
   }
