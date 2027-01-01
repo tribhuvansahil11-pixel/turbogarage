@@ -4,37 +4,37 @@
   /* Six cars, one per gear. Names are original. Fan project. */
   var CARS = [
     {
-      name: 'Noctis GT', tag: 'Grand tourer · 2026', img: 'assets/car1.png', color: '#5b8cff',
+      name: 'Noctis GT', tag: 'Grand tourer · 2026', img: 'assets/car1.webp', color: '#5b8cff',
       detail: { part: 'Detail 01 — Headlights', line: 'Four squares of light.', origin: '36% 50%', zoom: 2.6 },
       rare: '1 of 60', km: '412 km', price: '₹4.85 Cr',
       specs: { Engine: '4.0 L twin-turbo V8', Power: '720 hp', '0–100 km/h': '3.1 s', 'Top speed': '325 km/h', Year: '2026', Drive: 'Rear-wheel drive' }
     },
     {
-      name: 'Vanta RS', tag: 'Track special · 2025', img: 'assets/car2.png', color: '#ff4d4d',
+      name: 'Vanta RS', tag: 'Track special · 2025', img: 'assets/car2.webp', color: '#ff4d4d',
       detail: { part: 'Detail 02 — Engine cover', line: 'Eight litres. Four turbos.', origin: '62% 52%', zoom: 2.7 },
       rare: '1 of 40', km: '280 km', price: '₹3.60 Cr',
       specs: { Engine: '3.8 L twin-turbo flat-six', Power: '690 hp', '0–100 km/h': '2.9 s', 'Top speed': '315 km/h', Year: '2025', Drive: 'Rear-wheel drive' }
     },
     {
-      name: 'Solace 600', tag: 'Open roadster · 2026', img: 'assets/car3.png', color: '#cfd6e2',
+      name: 'Solace 600', tag: 'Open roadster · 2026', img: 'assets/car3.webp', color: '#cfd6e2',
       detail: { part: 'Detail 03 — Taillight', line: 'One line, end to end.', origin: '70% 52%', zoom: 2.6 },
       rare: '1 of 90', km: '95 km', price: '₹2.95 Cr',
       specs: { Engine: '3.0 L inline-six', Power: '560 hp', '0–100 km/h': '3.4 s', 'Top speed': '300 km/h', Year: '2026', Drive: 'Rear-wheel drive' }
     },
     {
-      name: 'Ember R', tag: 'Mid-engine supercar · 2026', img: 'assets/car4.png', color: '#ff8a3d',
+      name: 'Ember R', tag: 'Mid-engine supercar · 2026', img: 'assets/car4.webp', color: '#ff8a3d',
       detail: { part: 'Detail 04 — Wheel and brake', line: 'Ten spokes. One nut.', origin: '30% 70%', zoom: 2.7 },
       rare: '1 of 25', km: '640 km', price: '₹5.40 Cr',
       specs: { Engine: '3.9 L twin-turbo V8', Power: '780 hp', '0–100 km/h': '2.8 s', 'Top speed': '330 km/h', Year: '2026', Drive: 'All-wheel drive' }
     },
     {
-      name: 'Halcyon S', tag: "Gentleman's grand tourer · 2026", img: 'assets/car5.png', color: '#3ddc97',
+      name: 'Halcyon S', tag: "Gentleman's grand tourer · 2026", img: 'assets/car5.webp', color: '#3ddc97',
       detail: { part: 'Detail 05 — Grille', line: 'Nine slats. No chrome.', origin: '42% 58%', zoom: 2.7 },
       rare: '1 of 75', km: '2,140 km', price: '₹3.20 Cr',
       specs: { Engine: '3.5 L twin-turbo V8', Power: '640 hp', '0–100 km/h': '3.5 s', 'Top speed': '310 km/h', Year: '2026', Drive: 'Rear-wheel drive' }
     },
     {
-      name: 'Apex V12', tag: 'Flagship hypercar · 2026', img: 'assets/car6.png', color: '#e2b64d',
+      name: 'Apex V12', tag: 'Flagship hypercar · 2026', img: 'assets/car6.webp', color: '#e2b64d',
       detail: { part: 'Detail 06 — Rear wing', line: 'Downforce, not décor.', origin: '68% 40%', zoom: 2.4 },
       rare: '1 of 12', km: '150 km', price: '₹9.75 Cr',
       specs: { Engine: '8.0 L quad-turbo W16', Power: '1,480 hp', '0–100 km/h': '2.4 s', 'Top speed': '420 km/h', Year: '2026', Drive: 'All-wheel drive' }
